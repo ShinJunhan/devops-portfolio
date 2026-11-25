@@ -1,0 +1,72 @@
+# Builds both apps and deploys each to its own Cloudflare Pages project.
+#
+# The two projects must already exist in Cloudflare, and their names have to
+# match `project` below. Custom domains are attached in the Cloudflare
+# dashboard rather than here, because DNS for junhanshin.com is already on
+# Cloudflare and serving another project.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      # One app failing to build should not cancel the other's deploy.
+      fail-fast: false
+      matrix:
+        include:
+          - app: root
+            project: junhanshin-root
+          - app: devops
+            project: junhanshin-devops
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+
+      # `ci` rather than `install`, so the lock file decides the versions and a
+      # transitive release cannot change what ships.
+      - name: Install
+        run: npm ci
+        working-directory: apps/${{ matrix.app }}
+
+      # VITE_COUNTER_URL is read only by apps/root, and setting it for both is
+      # harmless: the devops build has no reference to it. A repository
+      # variable rather than a secret, because it is baked into shipped
+      # JavaScript and is public the moment the site is.
+      - name: Build
+        env:
+          VITE_COUNTER_URL: ${{ vars.COUNTER_URL }}
+        run: npm run build
+        working-directory: apps/${{ matrix.app }}
+
+      # wrangler-action rather than the old pages-action, which Cloudflare has
+      # deprecated.
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/${{ matrix.app }}
+          command: pages deploy dist --project-name=${{ matrix.project }} --branch=main

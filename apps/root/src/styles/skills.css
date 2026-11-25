@@ -1,0 +1,895 @@
+/* ==========================================================================
+   Skills section
+   A vertical "Skills." down the left, the view toggle at the end of a cable
+   that drops from the separator above, and one of two views below it. Both
+   views share one height, so switching never moves the page. The cables,
+   side icons, subnet, and link into the next band are drawn by
+   SkillsNetwork.jsx; everything else is here.
+   ========================================================================== */
+
+:root {
+  --sk-ground: #FDFBF7;
+  --sk-glow: #F6F1E7;
+  --sk-wire: 31, 46, 68;
+  --sk-technical: #1F6FB8;
+  --sk-soft: #5E7A5C;
+  --sk-dot: #C27420;
+  --sk-mark: #3B5A6E;
+  /* The page ground the band after Skills hands back to, full circle with
+     the hero. */
+  --sk-return: var(--bg);
+}
+
+[data-theme='dark'] {
+  --sk-ground: #131A26;
+  --sk-glow: #1A2433;
+  --sk-wire: 199, 211, 227;
+  --sk-technical: #5EA2E6;
+  --sk-soft: #93B190;
+  --sk-dot: #E0A050;
+  --sk-mark: #4E7590;
+}
+
+/* @property lets the toggle's knob position animate. */
+@property --kx {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 19px;
+}
+
+.skills-band {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--sk-ground);
+}
+
+/* A warm pool of light in the middle of the cream ground. */
+.skills-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(70% 420px at 50% 460px, var(--sk-glow), transparent 72%), var(--sk-ground);
+}
+
+.skills-net {
+  position: absolute;
+  pointer-events: none;
+}
+.skills-net--bg {
+  inset: 0;
+  z-index: -1;
+  transition: opacity 0.45s ease;
+}
+/* Held back while the soft chart is still growing in (see SkillsNetwork). */
+.skills-net--bg.is-waiting {
+  opacity: 0;
+  transition: none;
+}
+/* Rests dim; wakes while the pointer is out in the outer fifth. */
+.skills-net--cables {
+  inset: 0;
+  z-index: 0;
+  opacity: 0.35;
+  transition: opacity 0.5s ease;
+}
+.skills-net--cables.is-awake {
+  opacity: 1;
+}
+
+.skills-band__inner {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, calc(100% - 2 * var(--gutter)));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-rows: minmax(58px, auto) 1fr;
+  column-gap: 48px;
+  align-items: start;
+  padding: 70px 0 72px;
+}
+
+/* Where the device columns are drawn, the content keeps out of them: the
+   columns sit 76px in from each edge with their names beside them, so the
+   content holds a 130px margin on both sides at every width. Without it, a
+   narrower window slid the word over the left column and hid the names. */
+@media (min-width: 1100px) {
+  .skills-band__inner {
+    width: min(1180px, calc(100% - 260px));
+  }
+}
+
+/* ---------- The word ---------- */
+
+.skills-word {
+  grid-area: 1 / 1 / span 2;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding-top: 4px;
+}
+
+.skills-mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 6px;
+}
+.skills-mark b {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 16px;
+  color: #fff;
+  background: var(--sk-mark);
+  padding: 5px 9px;
+}
+.skills-mark span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.skills-word__title {
+  margin: 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 168px;
+  line-height: 0.82;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.skills-word__title i {
+  font-style: normal;
+  color: var(--sk-dot);
+}
+
+/* ---------- The separator tag and the toggle ---------- */
+
+/* Sits on the separator cable, its right end at the drop into the toggle;
+   SkillsNetwork places it once the toggle is measured. */
+.skills-tag {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 30px;
+  margin: 0;
+  transform: translate(-100%, -50%);
+  padding: 9px 17px;
+  border: 1px solid rgba(var(--sk-wire), 0.35);
+  border-radius: 4px;
+  background: var(--sk-ground);
+  font: 600 18px var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.skills-tag b {
+  font-weight: 700;
+  color: var(--sk-accent);
+  transition: color 0.3s ease;
+}
+
+.skills-band[data-view='technical'] {
+  --sk-accent: var(--sk-technical);
+}
+.skills-band[data-view='soft'] {
+  --sk-accent: var(--sk-soft);
+}
+
+.skills-band__toggle {
+  grid-area: 1 / 2;
+  justify-self: end;
+  align-self: start;
+  position: relative;
+  z-index: 2;
+  /* Pulled in from the column's edge so "soft" never sits on the right
+     device cable, which runs 76px in from the page edge: the toggle keeps
+     at least 40px clear of it at every width, and at least 48px in. */
+  margin-right: max(48px, calc(min(1180px, 100vw - 2 * var(--gutter)) / 2 - 50vw + 116px));
+}
+
+.skills-toggle {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.skills-toggle__word {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
+  transition: color 0.25s ease;
+}
+.skills-toggle__word--technical {
+  align-items: flex-end;
+  text-align: right;
+  --c: var(--sk-technical);
+}
+/* Left-aligned to mirror "technical": the button is as wide as its hidden
+   caption, and a button centres its text by default, which left "soft"
+   floating well clear of the switch. */
+.skills-toggle__word--soft {
+  align-items: flex-start;
+  text-align: left;
+  --c: var(--sk-soft);
+}
+.skills-toggle__word--on {
+  color: var(--c);
+}
+.skills-toggle__word:not(.skills-toggle__word--on):hover {
+  color: color-mix(in srgb, var(--c) 70%, transparent);
+}
+.skills-toggle__word:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* The caption line under each word keeps its height so the words sit where
+   they were designed, but it is not shown: the tag carries the sentence. */
+.skills-toggle__cap {
+  display: block;
+  visibility: hidden;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.skills-toggle__track {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  flex: 0 0 auto;
+  width: 68px;
+  height: 38px;
+  border-radius: 999px;
+  cursor: pointer;
+  --kx: 19px;
+  background: radial-gradient(circle at var(--kx) 50%, #fff 13.5px, transparent 14px), var(--sk-accent);
+  transition: --kx 0.35s cubic-bezier(0.3, 0.7, 0.3, 1), background-color 0.3s ease;
+}
+.skills-band[data-view='soft'] .skills-toggle__track {
+  --kx: 49px;
+}
+
+.skills-band .skills-view {
+  grid-area: 2 / 2;
+  margin-top: 44px;
+  min-height: 620px;
+}
+
+/* ---------- Technical view: numbered categories beside one stage ---------- */
+
+.skills-band .honeycomb {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  column-gap: 0;
+  align-items: stretch;
+}
+
+.skills-band .cat-tabs {
+  flex-flow: column nowrap;
+  justify-content: space-between;
+  gap: 0;
+  counter-reset: c;
+}
+
+.skills-band .cat-tab {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 0;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  counter-increment: c;
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+/* The number, small until its row is picked. */
+.skills-band .cat-tab::before {
+  content: counter(c, decimal-leading-zero);
+  order: -2;
+  min-width: 56px;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--ink) 22%, transparent);
+  transition: font-size 0.18s ease-out, color 0.18s ease;
+}
+
+/* The category's icon, in its color. */
+.skills-band .cat-tab::after {
+  content: '';
+  order: -1;
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  background: var(--tab-accent);
+  opacity: 0.45;
+  -webkit-mask: var(--cat-icon) center / contain no-repeat;
+  mask: var(--cat-icon) center / contain no-repeat;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.skills-band .cat-tab:hover::after,
+.skills-band .cat-tab--on::after {
+  opacity: 1;
+}
+
+.skills-band .cat-tab:hover {
+  color: var(--ink);
+}
+.skills-band .cat-tab:not(.cat-tab--on):hover {
+  transform: translateX(4px);
+}
+.skills-band .cat-tab:not(.cat-tab--on):hover::before {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 24px;
+  color: var(--tab-accent);
+}
+
+.skills-band .cat-tab--on,
+.skills-band .cat-tab--on:hover {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 17px;
+}
+.skills-band .cat-tab--on::before {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 46px;
+  letter-spacing: -0.03em;
+  color: var(--tab-accent);
+}
+
+/* The picked row runs a line out toward the stage, ending in a dot. It
+   holds while hovered too, so it never flickers under the pointer. */
+.skills-band .cat-tab .cat-tab__bar {
+  flex: 0 0 auto;
+  width: 0;
+  height: 1.5px;
+  margin: 0 0 0 14px;
+  border-radius: 0;
+  opacity: 1;
+  background: var(--tab-accent);
+}
+.skills-band .cat-tab--on .cat-tab__bar,
+.skills-band .cat-tab--on:hover .cat-tab__bar {
+  flex: 1 1 auto;
+  width: auto;
+  height: 8px;
+  background:
+    linear-gradient(var(--tab-accent), var(--tab-accent)) left center / calc(100% - 6px) 1.5px no-repeat,
+    radial-gradient(circle, var(--tab-accent) 3.5px, transparent 4px) right center / 8px 8px no-repeat;
+  transform-origin: left center;
+  animation: sk-line 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes sk-line {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.skills-band .honeycomb__panel {
+  height: auto;
+  min-height: 520px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--wm-c) 14%, transparent), transparent) center 42% / 80% 90% no-repeat;
+  transition: background 0.3s ease;
+}
+
+/* The chosen category's name, huge and outlined along the stage's foot. */
+.skills-band .honeycomb__panel::before {
+  content: attr(data-cat);
+  position: absolute;
+  left: 26px;
+  bottom: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: var(--wm-fs, 84px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: transparent;
+  -webkit-text-stroke: 1.3px color-mix(in srgb, var(--wm-c) 34%, transparent);
+  transition: -webkit-text-stroke-color 0.3s ease;
+}
+
+/* Measures a category name at 100px for the label above. */
+.honeycomb__wm-probe {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 100px;
+  letter-spacing: -0.03em;
+}
+
+.skills-band .skill-field {
+  bottom: 112px;
+}
+
+/* !important: the chrome's border is set inline by SkillField. */
+.skills-band .field-icon__chrome {
+  border-color: color-mix(in srgb, var(--wm-c) 40%, transparent) !important;
+}
+.skills-band .field-icon__disc:hover .field-icon__chrome {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--wm-c) 22%, transparent), 0 10px 22px -10px rgba(var(--sk-wire), 0.4);
+}
+
+/* One icon per category, drawn as a mask so it takes the category color. */
+.skills-band .cat-tab:nth-child(1) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.5 4.25 4.25 0 0 0 7 18z'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(2) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 5-9 5-9-5 9-5z M3 13l9 5 9-5 M3 17l9 5 9-5'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(3) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8l-9-5-9 5v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(4) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 2l4 4-4 4 M3 11V9a3 3 0 0 1 3-3h15 M7 22l-4-4 4-4 M21 13v2a3 3 0 0 1-3 3H3'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(5) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(6) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M21 5a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M21 19a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M7 11l10-5 M7 13l10 5'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(7) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(8) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6l-6 6 6 6 M16 6l6 6-6 6'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(9) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(10) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h18v12H3z M8 20h8 M12 16v4'/%3E%3C/svg%3E"); }
+.skills-band .cat-tab:nth-child(11) { --cat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-1a6 6 0 0 1 12 0v1 M16 3.1a4 4 0 0 1 0 7.8 M22 21v-1a6 6 0 0 0-4-5.7'/%3E%3C/svg%3E"); }
+
+/* ---------- Soft view: the radar, and a note that opens by a quality ---------- */
+
+.skills-band .radar {
+  position: relative;
+}
+.skills-band .radar__stage {
+  overflow: visible;
+}
+/* Above the tablet range, where the global rules shrink the chart. */
+@media (min-width: 901px) {
+  .skills-band .radar__stage {
+    max-width: 520px;
+  }
+  .skills-band .radar__label {
+    font-size: 20px;
+  }
+}
+.skills-band .radar__label {
+  transition: opacity 0.2s ease, color 0.18s ease;
+}
+.skills-band .radar.has-focus .radar__label {
+  opacity: 0.32;
+}
+.skills-band .radar.has-focus .radar__label.is-focus {
+  opacity: 1;
+}
+
+/* The note replaces the pop-up wherever the labels ring the chart. */
+@media (min-width: 621px) {
+  .skills-band .radar__hint {
+    display: none;
+  }
+}
+
+/* The rest of the chart dims around a light on the quality. */
+.soft-spot {
+  position: absolute;
+  inset: -30px -20px;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(circle at var(--sx) var(--sy), transparent 0 90px, color-mix(in srgb, var(--sk-ground) 80%, transparent) 300px);
+  -webkit-mask-image: radial-gradient(farthest-side, #000 62%, transparent 100%);
+  mask-image: radial-gradient(farthest-side, #000 62%, transparent 100%);
+}
+
+/* The quality's name, huge and outlined, drifting in from its side. */
+.soft-echo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 118px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.4px color-mix(in srgb, var(--ax) 34%, transparent);
+  opacity: 0;
+  transform: translate(calc(-50% + var(--dx, 0px)), -50%);
+  transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.soft-spot.is-on,
+.soft-echo.is-on {
+  opacity: 1;
+}
+.soft-echo.is-on {
+  transform: translate(-50%, -50%);
+}
+
+/* Figure on the left; caption and role tags stacked beside it; then the
+   headline and the body. Wide enough to keep the tags on one line: the text
+   blocks do not count toward the width, so the tags and figure set it. */
+.soft-note {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  width: max-content;
+  min-width: 350px;
+  padding: 10px 12px 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'title title'
+    'fig cap'
+    'fig tags'
+    'head head'
+    'body body';
+  column-gap: 12px;
+  background: color-mix(in srgb, var(--sk-ground) 94%, transparent);
+  /* A light edge in the skill's color and a soft lift, so the note reads
+     apart from the cream ground. Drawn as shadows, not a border, so the
+     note keeps the exact width its justified text was set for. */
+  border-radius: 0;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ax) 15%, transparent),
+    0 12px 28px -18px rgba(var(--sk-wire), 0.35);
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.3s ease 0.08s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s;
+}
+.soft-note.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+.soft-note__title {
+  grid-area: title;
+  margin: 0 0 6px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+  color: var(--ax);
+  contain: inline-size;
+}
+
+.soft-note__fig {
+  grid-area: fig;
+  align-self: center;
+  margin: 2px 0 8px;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ax);
+  white-space: nowrap;
+}
+
+.soft-note__cap {
+  grid-area: cap;
+  align-self: end;
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.soft-note__tags {
+  grid-area: tags;
+  align-self: start;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin: 0 0 8px;
+}
+.soft-note__tags span {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border: 1px solid var(--ax);
+  border-radius: 999px;
+  color: var(--ax);
+  background: color-mix(in srgb, var(--sk-ground) 90%, transparent);
+}
+/* Communication's three tags stack instead, so its note keeps the width of
+   the others. */
+.soft-note--stack .soft-note__tags {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.soft-note__head {
+  grid-area: head;
+  margin: 0 0 6px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.35;
+  color: var(--text-primary);
+  text-wrap: pretty;
+  contain: inline-size;
+}
+
+.soft-note__body {
+  grid-area: body;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  text-align: justify;
+  text-align-last: left;
+  hyphens: none;
+  -webkit-hyphens: none;
+  text-wrap: pretty;
+  contain: inline-size;
+}
+.soft-note__body strong {
+  font-weight: 700;
+  color: var(--ax);
+}
+
+/* ---------- The band after Skills ---------- */
+
+/* Cream at the top, easing back to the page ground by the bottom. */
+.band--skills-link {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    180deg,
+    var(--sk-ground) 0%,
+    var(--sk-ground) 30%,
+    color-mix(in srgb, var(--sk-return) 10%, var(--sk-ground)) 42%,
+    color-mix(in srgb, var(--sk-return) 30%, var(--sk-ground)) 54%,
+    color-mix(in srgb, var(--sk-return) 58%, var(--sk-ground)) 66%,
+    color-mix(in srgb, var(--sk-return) 84%, var(--sk-ground)) 80%,
+    var(--sk-return) 92%,
+    var(--sk-return) 100%
+  ) !important;
+}
+.band--skills-link > .container {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 64px;
+}
+
+/* Room between Skills and the buttons, so the router and its address sit
+   in open space above the first button instead of against the section. */
+.cta-band > .container {
+  position: relative;
+  z-index: 1;
+  padding-top: 96px;
+}
+@media (max-width: 1040px) {
+  .cta-band > .container {
+    padding-top: 72px;
+  }
+}
+
+/* Where the device columns are drawn (1100px and up), the contact card
+   spans from one column's cable to the other, so its edges line up with
+   the network above it instead of stopping short of it. */
+@media (min-width: 1100px) {
+  .cta-band .site-foot__card,
+  .cta-band a.cta-button {
+    margin-inline: calc(50% - 50vw + 76px);
+  }
+}
+.skills-net--link {
+  left: 0;
+  right: 0;
+  top: -40px;
+  z-index: 0;
+  /* Rests dim like the rest of the network; wakes in the side margins or
+     on the button it feeds. */
+  opacity: 0.35;
+  transition: opacity 0.5s ease;
+}
+.skills-net--link.is-awake {
+  opacity: 1;
+}
+
+/* Lit for a moment each time an envelope arrives at the button. */
+/* Each time an envelope arrives, the button glows: a soft blue light swells
+   out around it and settles back. */
+.band--skills-link a.cta-button.cta-button--hit {
+  animation: cta-glow 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes cta-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(43, 155, 255, 0), 0 0 0 0 rgba(43, 155, 255, 0);
+  }
+  22% {
+    box-shadow: 0 0 0 2px rgba(43, 155, 255, 0.45), 0 0 34px 8px rgba(43, 155, 255, 0.38);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(43, 155, 255, 0), 0 0 0 0 rgba(43, 155, 255, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .band--skills-link a.cta-button.cta-button--hit {
+    animation: none;
+  }
+}
+
+/* ---------- Entrance on scroll ----------
+   data-reveal is 'wait' until the section first scrolls into view, then
+   'in' (useRevealOnce). The individual `translate` property moves things,
+   so it never fights the transforms these elements already carry (the
+   word's rotation, the tag's offset, a row's hover nudge). */
+
+@keyframes sk-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise, 24px);
+  }
+}
+
+@keyframes sk-slide {
+  from {
+    opacity: 0;
+    translate: var(--from, -14px) 0;
+  }
+}
+
+.skills-band[data-reveal='wait'] :is(.skills-mark, .skills-word__title, .skills-tag, .cat-tab),
+.skills-band[data-reveal='wait'] .honeycomb__panel::before {
+  opacity: 0;
+}
+
+.skills-band[data-reveal='in'] .skills-mark {
+  animation: sk-slide 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* The word rises into place along its own length. */
+.skills-band[data-reveal='in'] .skills-word__title {
+  --rise: 56px;
+  animation: sk-rise 1s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.skills-band[data-reveal='in'] .skills-tag {
+  --from: 18px;
+  animation: sk-slide 0.7s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* The categories arrive top to bottom, one after another. */
+.skills-band[data-reveal='in'] .cat-tab {
+  animation: sk-slide 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.25s + var(--i, 0) * 0.045s);
+}
+.skills-band[data-reveal='in'] .honeycomb__panel::before {
+  --rise: 18px;
+  animation: sk-rise 0.9s 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ---------- Narrower screens ---------- */
+
+/* Below this the networks are switched off and the columns no longer fit
+   beside each other, so the word lies down and everything stacks. */
+@media (max-width: 1040px) {
+  .skills-band__inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    padding: 56px 0 72px;
+  }
+  .skills-word {
+    grid-area: 1 / 1;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 16px;
+  }
+  .skills-mark {
+    margin: 0 0 10px;
+  }
+  .skills-word__title {
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: clamp(56px, 12vw, 96px);
+    line-height: 0.9;
+  }
+  .skills-band__toggle {
+    grid-area: 2 / 1;
+    justify-self: start;
+    margin-top: 24px;
+  }
+  .skills-tag {
+    display: none;
+  }
+  .skills-band .skills-view {
+    grid-area: 3 / 1;
+    margin-top: 28px;
+    min-height: 0;
+  }
+  .skills-band .honeycomb {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 20px;
+  }
+  .skills-band .cat-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0 24px;
+  }
+  .skills-band .cat-tab::before {
+    min-width: 30px;
+  }
+  .skills-band .cat-tab--on::before {
+    font-size: 22px;
+  }
+  .skills-band .cat-tab .cat-tab__bar,
+  .skills-band .cat-tab--on .cat-tab__bar {
+    display: none;
+  }
+  .skills-band .honeycomb__panel {
+    min-height: 420px;
+  }
+}
+
+@media (max-width: 620px) {
+  .skills-band .honeycomb__panel {
+    min-height: 360px;
+  }
+  .skills-band .honeycomb__panel::before {
+    left: 12px;
+  }
+  .skills-band .skill-field {
+    bottom: 72px;
+  }
+  .skills-toggle__cap {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skills-toggle__track,
+  .soft-note,
+  .soft-echo,
+  .soft-spot,
+  .skills-band .cat-tab,
+  .skills-band .cat-tab::before {
+    transition: none;
+  }
+  .skills-band .cat-tab--on .cat-tab__bar,
+  .skills-band[data-reveal] :is(.skills-mark, .skills-word__title, .skills-tag, .cat-tab),
+  .skills-band[data-reveal] .honeycomb__panel::before {
+    animation: none;
+  }
+}

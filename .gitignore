@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables / secrets
+# .env alone would not have matched .env.local or .env.production.local, which
+# is where Vite actually expects local overrides to go.
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# SSH keys
+*.pem
+*.key
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+
+# Terraform
+*.tfstate
+*.tfstate.backup
+.terraform/
+
+# .terraform.lock.hcl is deliberately NOT ignored. It pins provider versions,
+# so committing it is what makes a CI plan resolve the same providers a local
+# plan did.
+
+# Carries the state bucket name, and this repository is public.
+infra/backend.hcl
+
+# Lambda package, rebuilt from backend/functions/ on every plan.
+infra/build/
+
+# Build output
+dist/
+build/
+**/dist/
+**/build/
+
+# Vite dependency pre-bundle cache
+.vite/
+**/.vite/
+
+# macOS system files
+.DS_Store
+
+# Editor
+.vscode/
+
+# Wrangler local cache (can hold the account ID)
+.wrangler/
